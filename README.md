@@ -29,5 +29,6 @@ git push -u origin main
 ## Before launch
 - Prices and stock are placeholders (except Dried Bitter Leaves, $2.99). Edit them in Staff admin or update `REAL_PRODUCTS` in `index.html`.
 - Orders, accounts and admin edits are saved in each visitor's browser only. Connect a database (e.g. Supabase) and a payment provider (e.g. Stripe) before taking real orders.
+- **Online ordering is switched off** (`ONLINE_ORDERING = false` in `index.html`). The cart works as a shopping list and checkout shows a "call or visit us" page. Only turn it on once orders reach the store and payments are real.
 - Staff admin passcode `karise-admin` is a preview gate, not real security.
 - Add the store street address, email and hours in Staff admin → Store settings.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>K-Arise African Grocery — Authentic African Groceries</title>
-<meta name="description" content="K-Arise African Grocery, Westwood Plaza, 4022 N High School Rd, Indianapolis, IN 46254. Authentic African groceries in store and online for pickup. Open Mon–Sat 9 AM–10 PM, Sun 12–8 PM. (317) 925-1283.">
+<meta name="description" content="K-Arise African Grocery, Westwood Plaza, 4022 N High School Rd, Indianapolis, IN 46254. Authentic African groceries in store, with online ordering coming soon. Open Mon–Sat 9 AM–10 PM, Sun 12–8 PM. (317) 925-1283.">
 <meta name="theme-color" content="#075B3A">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
@@ -899,6 +899,10 @@ const hasPic = p => hasReal(p) || !!PHOTOS[p.id];
    level below is SAMPLE DATA for preview only. Replace with the
    verified K-Arise catalog via Admin → Import (CSV/JSON).
    ========================================================= */
+/* Online ordering stays OFF until real payments and order delivery to the store exist (see platform audit, Phase 0).
+   This is a code constant on purpose: Store settings live in each visitor's browser and must not be able to re-enable it. */
+const ONLINE_ORDERING = false;
+
 const DEFAULT_SETTINGS = {
   storeName: 'K-Arise African Grocery',
   street: '4022 N High School Rd', city: 'Indianapolis', state: 'IN', zip: '46254', plaza: 'Westwood Plaza', timeZone: 'America/Indianapolis',
@@ -907,7 +911,7 @@ const DEFAULT_SETTINGS = {
   /* Opening hours by weekday (0 = Sunday), 24h clock: [open, close] */
   schedule: [[12, 20], [9, 22], [9, 22], [9, 22], [9, 22], [9, 22], [9, 22]],
   directionsUrl: '',
-  announcement: ['Authentic African Groceries', 'Fresh Produce', 'In-store & Online Pickup', 'Open 7 Days'],
+  announcement: ['Authentic African Groceries', 'Fresh Produce', 'Online Ordering Coming Soon', 'Open 7 Days'],
   fulfillment: {
     pickup: { enabled: true, fee: 0, label: 'In-store pickup', note: 'We’ll contact you when your order is ready to collect.' },
     delivery: { enabled: false, fee: 5.99, minOrder: 35, label: 'Local delivery', area: 'Indianapolis area', note: '' },
@@ -1378,6 +1382,7 @@ function storeJsonLd() {
     openingHoursSpecification: (s.schedule || []).map((t, d) => t && { '@type': 'OpeningHoursSpecification', dayOfWeek: DAYS[d], opens: String(t[0]).padStart(2, '0') + ':00', closes: String(t[1]).padStart(2, '0') + ':00' }).filter(Boolean) };
 }
 const telHref = () => SETTINGS.phone ? 'tel:' + SETTINGS.phone.replace(/[^\d+]/g, '') : null;
+const orderingNotice = () => `<div class="notice notice-info">${ic('info', 18)}<span><b>Online ordering is coming soon.</b> For now your cart works as a shopping list. To order, ${SETTINGS.phone ? `call us at <a class="link" href="${telHref()}">${esc(SETTINGS.phone)}</a> or ` : ''}visit us in store.</span></div>`;
 
 /* ---------- Toast & live region ---------- */
 let toastT;
@@ -1478,8 +1483,8 @@ function renderCartDrawer() {
   }
   $('#cartDrawerBody').innerHTML = lines.map(l => cartLineHTML(l, true)).join('');
   $('#cartDrawerFoot').innerHTML = `<div class="sumrow"><span>Subtotal</span><b>${money(t.subtotal)}</b></div>${t.savings ? `<div class="sumrow" style="color:var(--success)"><span>You save</span><span>${money(t.savings)}</span></div>` : ''}
-    <p class="small muted" style="margin:6px 0 12px">Tax and fulfillment are calculated at checkout.</p>
-    <a class="btn btn-primary btn-block" href="#/checkout">Checkout ${ic('arrow', 18)}</a><a class="btn btn-outline btn-block" style="margin-top:8px" href="#/cart">View Cart</a>`;
+    ${ONLINE_ORDERING ? `<p class="small muted" style="margin:6px 0 12px">Tax and fulfillment are calculated at checkout.</p>
+    <a class="btn btn-primary btn-block" href="#/checkout">Checkout ${ic('arrow', 18)}</a><a class="btn btn-outline btn-block" style="margin-top:8px" href="#/cart">View Cart</a>` : `<div style="margin:10px 0 12px">${orderingNotice()}</div><a class="btn btn-outline btn-block" href="#/cart">View Cart</a>`}`;
 }
 
 /* ---------- Search UI ---------- */
@@ -1645,10 +1650,10 @@ const FAQS = () => {
   return [
     ['Where is K-Arise located?', s.street ? `We’re in ${s.plaza ? esc(s.plaza) + ' at ' : ''}${storeAddress()}. Tap “Get Directions” on our store page for turn-by-turn directions.` : `We’re in ${storeAddress()}. Our full street address will be published here soon.`],
     ['What products does K-Arise sell?', 'Authentic African groceries: swallows and flour, rice and grains, fresh produce, meat and seafood, spices and seasonings, oils and sauces, beans, snacks and drinks, frozen foods and personal care.'],
-    ['Can I order online?', f.pickup.enabled || f.delivery.enabled ? 'Yes. Add items to your cart and place your order at checkout. The store confirms every order before it is prepared.' : 'Online ordering is coming soon. Visit us in store in the meantime.'],
-    ['Is pickup available?', f.pickup.enabled ? 'Yes. Choose “In-store pickup” at checkout. We will contact you when your order is ready.' : 'In-store pickup is not currently offered online.'],
+    ['Can I order online?', ONLINE_ORDERING && (f.pickup.enabled || f.delivery.enabled) ? 'Yes. Add items to your cart and place your order at checkout. The store confirms every order before it is prepared.' : 'Online ordering is coming soon. Visit us in store in the meantime.'],
+    ['Is pickup available?', ONLINE_ORDERING && f.pickup.enabled ? 'Yes. Choose “In-store pickup” at checkout. We will contact you when your order is ready.' : 'Online orders for pickup are coming soon. Until then, call us to order or shop in store.'],
     ['Is local delivery available?', f.delivery.enabled ? `Yes, in the ${esc(f.delivery.area)}. Delivery is ${money(f.delivery.fee)}${f.delivery.minOrder ? ` with a ${money(f.delivery.minOrder)} minimum order` : ''}.` : 'Local delivery is not currently available. We will announce it here when it launches.'],
-    ['What payment methods are accepted?', (s.payment.provider ? `We accept secure online payment via ${esc(s.payment.provider)}.` : 'Online orders are paid in store when you pick them up.') + (s.payment.inStore ? ` ${esc(s.payment.inStore)}.` : '')],
+    ['What payment methods are accepted?', (!ONLINE_ORDERING ? 'Online ordering is coming soon.' : s.payment.provider ? `We accept secure online payment via ${esc(s.payment.provider)}.` : 'Online orders are paid in store when you pick them up.') + (s.payment.inStore ? ` ${esc(s.payment.inStore)}.` : '')],
     ['What are your store hours?', s.schedule ? 'Monday to Saturday 9 AM – 10 PM, and Sunday 12 PM – 8 PM.' : s.hours.map(h => esc(h[0] + ': ' + h[1])).join('; ')],
     ['How can I contact the store?', s.phone || s.email ? `Call ${esc(s.phone || '')}${s.phone && s.email ? ' or email ' : ''}${esc(s.email || '')}.` : 'Visit our Contact page. Phone and email details will be listed there.']
   ];
@@ -1760,7 +1765,7 @@ function buyBoxHTML() {
       <button class="btn btn-outline" style="min-height:50px;width:50px;padding:0" data-act="wish" data-id="${p.id}" aria-pressed="${w}" aria-label="${w ? 'Remove from' : 'Save to'} wishlist: ${esc(p.name)}">${ic('heart', 20)}</button>
     </div>
     ${inCart ? `<p class="small" style="color:var(--success);font-weight:600">${ic('check', 14)} ${qtyLabel(p, inCart)} in your cart · <button class="link" data-act="open-cart">View cart</button></p>` : ''}
-    <div class="perks"><div>${ic('leaf', 18)} Authentic product</div><div>${ic('store', 18)} ${SETTINGS.fulfillment.pickup.enabled ? 'Order online, pick up in store' : 'Available in store'}</div><div>${ic('shield', 18)} Prices confirmed at checkout</div></div>`;
+    <div class="perks"><div>${ic('leaf', 18)} Authentic product</div><div>${ic('store', 18)} ${ONLINE_ORDERING && SETTINGS.fulfillment.pickup.enabled ? 'Order online, pick up in store' : 'Available in store'}</div><div>${ic('shield', 18)} Prices confirmed at checkout</div></div>`;
 }
 function syncBuyBox() { const el = $('#buyBox'); if (el) el.innerHTML = buyBoxHTML(); }
 
@@ -1818,13 +1823,13 @@ function cartPageInner() {
       <div class="sumrow"><span>Subtotal (${lines.filter(l => !l.unavailable).length} items)</span><b>${money(t.subtotal)}</b></div>
       ${t.savings ? `<div class="sumrow" style="color:var(--success)"><span>Deal savings (included)</span><span>${money(t.savings)}</span></div>` : ''}
       ${t.discount ? `<div class="sumrow" style="color:var(--success)"><span>Promo ${esc(t.promo.code)} (${esc(t.promo.label)})</span><span>−${money(t.discount)}</span></div>` : ''}
-      <div class="sumrow"><span>Estimated tax${SETTINGS.taxRate ? ` (${SETTINGS.taxRate}%)` : ''}</span><span>${SETTINGS.taxRate ? money(t.tax) : 'Calculated at checkout'}</span></div>
-      <div class="sumrow"><span>Pickup / delivery</span><span>At checkout</span></div>
+      <div class="sumrow"><span>Estimated tax${SETTINGS.taxRate ? ` (${SETTINGS.taxRate}%)` : ''}</span><span>${SETTINGS.taxRate ? money(t.tax) : ONLINE_ORDERING ? 'Calculated at checkout' : 'Calculated in store'}</span></div>
+      <div class="sumrow"><span>Pickup / delivery</span><span>${ONLINE_ORDERING ? 'At checkout' : 'In store'}</span></div>
       <div class="sumrow total"><span>Estimated total</span><span>${money(t.total)}</span></div>
       <form class="promo-form" data-form="promo"><label class="sr" for="promo">Promo code</label><input class="input" id="promo" name="code" placeholder="Promo code" value="${esc(PROMO)}" aria-describedby="promoMsg"><button class="btn btn-outline btn-sm" type="submit">Apply</button></form>
       <div id="promoMsg" class="small" role="status">${PROMO ? (t.promo.ok ? `<span style="color:var(--success)">${ic('check', 14)} ${esc(t.promo.code)} applied. <button class="link" data-act="rm-promo">Remove</button></span>` : `<span class="err">${esc(t.promo.msg || 'This code isn’t valid.')}</span>`) : ''}</div>
-      <a class="btn btn-primary btn-block" style="margin-top:12px;min-height:50px" href="#/checkout" ${t.subtotal <= 0 ? 'aria-disabled="true" data-act="noop"' : ''}>Proceed to Checkout ${ic('arrow', 18)}</a>
-      <p class="small muted" style="margin:10px 0 0;display:flex;gap:6px">${ic('lock', 14)} Prices and stock are re-checked when you place your order.</p>
+      ${ONLINE_ORDERING ? `<a class="btn btn-primary btn-block" style="margin-top:12px;min-height:50px" href="#/checkout" ${t.subtotal <= 0 ? 'aria-disabled="true" data-act="noop"' : ''}>Proceed to Checkout ${ic('arrow', 18)}</a>
+      <p class="small muted" style="margin:10px 0 0;display:flex;gap:6px">${ic('lock', 14)} Prices and stock are re-checked when you place your order.</p>` : `<div style="margin-top:12px">${orderingNotice()}</div>${telHref() ? `<a class="btn btn-primary btn-block" style="margin-top:12px;min-height:50px" href="${telHref()}">${ic('phone', 18)} Call to order</a>` : ''}`}
     </aside>`;
 }
 function pageCart() { setMeta('Your Cart | K-Arise African Grocery', 'Review the items in your cart.'); return `<div class="wrap">${crumbs([['Cart', '']])}<h1 class="h-sec" style="margin-bottom:16px">Your Cart</h1><div class="cartpage" id="cartPage">${cartPageInner()}</div></div>`; }
@@ -1835,6 +1840,7 @@ let coErrs = {}, coProblems = [], placing = false, idemKey = null;
 function enabledMethods() { return Object.entries(SETTINGS.fulfillment).filter(([, f]) => f.enabled).map(([k]) => k); }
 function pageCheckout() {
   setMeta('Checkout | K-Arise African Grocery', 'Complete your order.');
+  if (!ONLINE_ORDERING) { setRobots('noindex,nofollow'); return `<div class="wrap" style="padding:40px 20px"><div class="empty"><h1 class="h-sec">Online ordering is coming soon</h1><p class="muted">We’re setting up secure online payment. Until then, your cart works as a shopping list. Call us or visit the store to place your order.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${telHref() ? `<a class="btn btn-primary" href="${telHref()}">${ic('phone', 18)} Call ${esc(SETTINGS.phone)}</a>` : ''}<a class="btn btn-outline" href="#/store">Store hours &amp; directions</a><a class="btn btn-outline" href="#/cart">Back to cart</a></div></div></div>`; }
   const lines = cartLines().filter(l => !l.unavailable);
   if (!lines.length) return `<div class="wrap" style="padding:40px 20px"><div class="empty"><h2>Your cart is empty</h2><p class="muted">Add items to your cart before checking out.</p><a class="btn btn-primary" href="#/shop">Shop Groceries</a></div></div>`;
   const methods = enabledMethods();
@@ -1898,7 +1904,7 @@ function validateStep() {
   return !Object.keys(coErrs).length;
 }
 function placeOrder() {
-  if (placing) return; placing = true; coProblems = []; render(true);
+  if (!ONLINE_ORDERING || placing) return; placing = true; coProblems = []; render(true);
   track('checkout_submitted', {});
   setTimeout(() => {
     const items = cartLines().filter(l => !l.unavailable).map(l => ({ pid: l.pid, vid: l.vid, qty: l.qty, name: l.p.name }));
@@ -2027,7 +2033,7 @@ function pageAdmin() {
   setMeta('Staff Admin | K-Arise', 'Store administration.'); setRobots('noindex,nofollow');
   if (!adminOK) return `<div class="wrap" style="padding:30px 20px 60px"><div style="max-width:420px;margin:0 auto"><h1 class="h-sec">Staff sign-in</h1>
     <div class="notice notice-warn" style="margin:12px 0">${ic('lock', 18)}<span>Preview gate only — this passcode check runs in the browser and is <b>not</b> real security. Production admin must use server-side authentication and role checks.</span></div>
-    <form class="panel" data-form="admin-login"><div class="field"><label for="ad-pass">Staff passcode</label><input class="input" id="ad-pass" name="pass" type="password" autocomplete="current-password" aria-describedby="ad-hint"><span class="hint" id="ad-hint">Preview passcode: <code>karise-admin</code> (change it in Store settings).</span></div><span class="err" id="ad-perr" role="alert"></span><button class="btn btn-primary btn-block" type="submit">Enter admin</button></form></div></div>`;
+    <form class="panel" data-form="admin-login"><div class="field"><label for="ad-pass">Staff passcode</label><input class="input" id="ad-pass" name="pass" type="password" autocomplete="current-password"></div><span class="err" id="ad-perr" role="alert"></span><button class="btn btn-primary btn-block" type="submit">Enter admin</button></form></div></div>`;
   const tabs = [['dashboard', 'Dashboard'], ['products', 'Products'], ['orders', 'Orders'], ['settings', 'Store settings'], ['import', 'Import / Export']];
   let inner = '';
   if (adminTab === 'dashboard') {
