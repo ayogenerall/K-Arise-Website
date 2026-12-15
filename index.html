@@ -907,6 +907,8 @@ const DEFAULT_SETTINGS = {
   storeName: 'K-Arise African Grocery',
   street: '4022 N High School Rd', city: 'Indianapolis', state: 'IN', zip: '46254', plaza: 'Westwood Plaza', timeZone: 'America/Indianapolis',
   phone: '(317) 925-1283', email: 'karisestoresllc@gmail.com',
+  /* Twilio number for customer texts. Leave empty until it is bought: the text-to-join line only shows once it is set. */
+  smsNumber: '',
   hours: [['Monday – Saturday', '9 AM – 10 PM'], ['Sunday', '12 PM – 8 PM']],
   /* Opening hours by weekday (0 = Sunday), 24h clock: [open, close] */
   schedule: [[12, 20], [9, 22], [9, 22], [9, 22], [9, 22], [9, 22], [9, 22]],
@@ -1530,7 +1532,7 @@ function renderFooter() {
     <div><h4>Recipes</h4><ul>${RECIPES.slice(0, 5).map(r => `<li><a href="#/recipes/${r.slug}">${esc(r.title)}</a></li>`).join('')}<li><a href="#/recipes">All recipes</a></li></ul></div>
     <div><h4>Help</h4><ul><li><a href="#/store">Store Info & Hours</a></li><li><a href="#/faq">FAQ</a></li><li><a href="#/shipping">Pickup & Delivery</a></li><li><a href="#/returns">Returns</a></li><li><a href="#/contact">Contact Us</a></li><li><a href="#/account/orders">Track an Order</a></li></ul></div>
   </div>
-  <div class="ftr-bot"><span>© 2026 ${esc(s.storeName)}. All rights reserved.</span><span style="display:flex;gap:16px;flex-wrap:wrap"><a href="#/about">About</a><a href="#/privacy">Privacy</a><a href="#/terms">Terms</a><a href="#/admin">Staff</a></span></div></div>`;
+  <div class="ftr-bot"><span>© 2026 ${esc(s.storeName)}. All rights reserved.</span><span style="display:flex;gap:16px;flex-wrap:wrap"><a href="#/about">About</a><a href="#/privacy">Privacy</a><a href="#/sms-terms">SMS Terms</a><a href="#/terms">Terms</a><a href="#/admin">Staff</a></span></div></div>`;
 }
 /* =========================================================
    PAGES — home · listing · product · recipes · guides
@@ -2002,6 +2004,20 @@ function pageWishlist() {
 
 /* ---------- Content pages ---------- */
 const DRAFT = `<div class="notice notice-warn" style="margin-bottom:18px">${ic('alert', 18)}<span>Draft policy for preview. K-Arise must review and confirm this text before launch.</span></div>`;
+/* SMS program terms for A2P 10DLC. Transactional texts only: no marketing. */
+function smsTermsHTML() {
+  const s = SETTINGS;
+  const join = s.smsNumber ? `<h2>How to sign up</h2><p>Text <b>JOIN</b> to <b>${esc(s.smsNumber)}</b>. We’ll reply to confirm. Message frequency varies. Message and data rates may apply. Reply STOP to opt out, HELP for help.</p>` : '';
+  return `<p><b>K-Arise African Grocery text messages</b> are sent by K-Arise Stores LLC, ${storeAddress()}.</p>${join}
+    <h2>What you’ll receive</h2><p>If you opt in, we text you about your orders (for example, when an order is confirmed or ready for pickup) and reply to questions you send us. We don’t send marketing or promotional texts.</p>
+    <h2>How often</h2><p>Message frequency varies with your orders and questions.</p>
+    <h2>Cost</h2><p>Message and data rates may apply. Check your mobile plan for details.</p>
+    <h2>Opting out</h2><p>Reply <b>STOP</b> to any message to stop receiving texts. We’ll send one message confirming you’ve opted out, then nothing more. To start again, reply <b>START</b>.</p>
+    <h2>Help</h2><p>Reply <b>HELP</b> for help${s.phone ? `, call us at <a class="link" href="${telHref()}">${esc(s.phone)}</a>` : ''}${s.email ? `, or email <a class="link" href="mailto:${esc(s.email)}">${esc(s.email)}</a>` : ''}.</p>
+    <h2>Consent is optional</h2><p>You don’t have to agree to receive texts to shop with us or place an order.</p>
+    <h2>Carriers</h2><p>Mobile carriers are not liable for delayed or undelivered messages.</p>
+    <h2>Privacy</h2><p>See our <a class="link" href="#/privacy">Privacy Policy</a>. We don’t sell or share your mobile number for marketing.</p>`;
+}
 function contentPages() {
   const s = SETTINGS, f = s.fulfillment;
   return {
@@ -2012,7 +2028,8 @@ function contentPages() {
     faq: ['Frequently Asked Questions', faqHTML(99)],
     shipping: ['Pickup & Delivery', DRAFT + `<h2>In-store pickup</h2><p>${f.pickup.enabled ? `Available. Choose pickup at checkout and collect from ${storeAddress()}. We’ll contact you when your order is ready. Bring your order number.` : 'Not currently offered.'}</p><h2>Local delivery</h2><p>${f.delivery.enabled ? `Available in the ${esc(f.delivery.area)} for ${money(f.delivery.fee)}${f.delivery.minOrder ? ` (minimum order ${money(f.delivery.minOrder)})` : ''}.` : 'Not currently offered.'}</p><h2>Shipping</h2><p>${f.shipping.enabled ? 'Available on eligible items.' : 'Not currently offered.'}</p><h2>Items priced by weight</h2><p>Items sold by the pound are charged at the listed price per pound for the quantity you select.</p>`],
     returns: ['Returns & Refunds', DRAFT + `<p>If something is wrong with your order, contact the store as soon as possible with your order number.</p><h2>Perishable items</h2><p>Fresh produce, meat, seafood and frozen items are reviewed case by case for quality issues reported promptly.</p><h2>Packaged goods</h2><p>Unopened packaged goods may be eligible for return with proof of purchase, subject to store approval.</p>`],
-    privacy: ['Privacy Policy', DRAFT + `<p>We collect the information needed to process your order: name, email, phone and, for delivery, your address.</p><h2>How we use it</h2><p>To prepare and fulfill orders, contact you about your order, and provide customer support. We do not sell your personal information.</p><h2>Payments</h2><p>This site does not collect or store card details. When online payment is enabled, payments are processed by a third-party payment provider.</p><h2>Analytics</h2><p>No third-party analytics or advertising trackers are currently installed.</p>`],
+    'sms-terms': ['K-Arise SMS Terms', smsTermsHTML()],
+    privacy: ['Privacy Policy', DRAFT + `<p>We collect the information needed to process your order: name, email, phone and, for delivery, your address.</p><h2>How we use it</h2><p>To prepare and fulfill orders, contact you about your order, and provide customer support. We do not sell your personal information.</p><h2>Payments</h2><p>This site does not collect or store card details. When online payment is enabled, payments are processed by a third-party payment provider.</p><h2>Analytics</h2><p>No third-party analytics or advertising trackers are currently installed.</p><h2>Text messages (SMS)</h2><p>If you opt in to text messages, we use your mobile number only to send the messages described in our <a class="link" href="#/sms-terms">SMS Terms</a> and to reply to you.</p><p><b>No mobile information will be shared with third parties or affiliates for marketing or promotional purposes.</b> <b>Text messaging opt-in data and consent will not be shared with any third parties.</b> We share your number only with the text messaging provider that delivers our messages, and only for that purpose.</p><p>You can opt out at any time by replying STOP.</p>`],
     terms: ['Terms & Conditions', DRAFT + `<p>Orders are subject to availability and store confirmation. Prices are confirmed when your order is placed. We may cancel an order if an item becomes unavailable, and will contact you if this happens.</p><p>Product images are illustrative. Always check package labels for ingredients, allergens and nutrition information.</p>`]
   };
 }
@@ -2151,7 +2168,7 @@ const ROUTES = [
   [/^\/recipes$/, () => pageRecipes()], [/^\/recipes\/([\w-]+)$/, m => pageRecipe(m[1])], [/^\/guides\/([\w-]+)$/, m => pageGuide(m[1])],
   [/^\/cart$/, () => pageCart()], [/^\/checkout$/, () => pageCheckout()], [/^\/order-confirmation\/([\w-]+)$/, m => pageConfirmation(m[1])],
   [/^\/account$/, () => pageAccount()], [/^\/account\/orders$/, () => pageOrders()], [/^\/account\/orders\/([\w-]+)$/, m => pageOrder(m[1])], [/^\/account\/addresses$/, () => pageAddresses()],
-  [/^\/wishlist$/, () => pageWishlist()], [/^\/(about|contact|store|faq|shipping|returns|privacy|terms)$/, m => pageContent(m[1])], [/^\/admin$/, () => pageAdmin()]
+  [/^\/wishlist$/, () => pageWishlist()], [/^\/(about|contact|store|faq|shipping|returns|privacy|terms|sms-terms)$/, m => pageContent(m[1])], [/^\/admin$/, () => pageAdmin()]
 ];
 function setMeta(title, desc) { document.title = title; let m = $('meta[name=description]'); if (desc) m.setAttribute('content', desc); setRobots('index,follow'); setJsonLd(null); }
 function setRobots(v) { $('meta[name=robots]').setAttribute('content', v); }
